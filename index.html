@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <title>Tapsagoi FC — Dashboard (v3.1)</title>
+  <meta name="theme-color" content="#007bff">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    :root{
+      --primary:#007bff;
+      --bg:#f6f8fb;
+      --text:#0f172a;
+      --card:#fff;
+      --cyan:#06b6d4;
+      --success:#10b981;
+    }
+    html,body{height:100%; margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; color:var(--text);}
+    body{background:var(--bg); padding:0; display:flex; min-height:100vh; --sidebar-w:300px;}
+    .sidebar{width:var(--sidebar-w); min-width:220px; background:linear-gradient(180deg, rgba(255,255,255,0.98), var(--card)); border-right:1px solid rgba(0,0,0,0.04); padding:16px; box-sizing:border-box; position:fixed; left:0; top:0; bottom:0; overflow:auto;}
+    .sidebar .brand{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+    .sidebar img.logo{width:50px;height:50px;border-radius:8px; object-fit:cover;}
+    .menu{display:flex; flex-direction:column; gap:6px; margin-top:12px;}
+    .menu button{background:transparent;border:0;padding:10px;border-radius:8px;text-align:left; cursor:pointer;font-size:15px;}
+    .menu button.active{background:linear-gradient(90deg,var(--primary),#4da3ff); color:white;}
+    .thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;}
+    .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+    .topbar{display:flex; align-items:center; gap:8px; padding:12px 18px; border-bottom:1px solid rgba(0,0,0,0.04); background:rgba(255,255,255,0.6);}
+    .content{padding:18px; flex:1; overflow:auto;}
+    .card{background:var(--card); border-radius:10px; padding:12px; box-shadow:0 6px 18px rgba(15,23,42,0.03);}
+    .chat-wrap{display:flex; flex-direction:column; height:calc(100vh - 180px);}
+    .chat-window{flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:8px;}
+    .message{max-width:78%; padding:10px 12px; border-radius:14px; display:inline-block; line-height:1.2; word-wrap:break-word;}
+    .msg-row{display:flex; gap:8px; align-items:flex-end;}
+    .msg-row.me{justify-content:flex-end;}
+    .msg-row.me .message{background:linear-gradient(180deg,#dcf8c6,#c7f0b8); border-bottom-right-radius:4px; text-align:right;}
+    .msg-row.you .message{background:#fff; border:1px solid rgba(0,0,0,0.06); border-bottom-left-radius:4px; text-align:left;}
+    .msg-meta{font-size:11px;color:#6b7280;margin-top:6px;}
+    .chat-input{display:flex; gap:8px; align-items:center; padding:12px; border-top:1px solid rgba(0,0,0,0.04); background:var(--card); position:relative;}
+    .chat-input input{flex:1;padding:10px;border-radius:20px;border:1px solid #e6eefc;}
+    .hamburger{display:none;}
+    @media (max-width:900px){
+      .sidebar{position:fixed; left:-100%; width:86%; max-width:360px; z-index:40; transition:left .22s ease;}
+      .sidebar.open{left:0;}
+      .main{margin-left:0;}
+      .hamburger{display:inline-flex; align-items:center; gap:8px; padding:8px; border-radius:8px; background:var(--card); border:1px solid rgba(0,0,0,0.04);}
+    }
+    .color-input{width:36px;height:36px;border-radius:8px;border:1px solid rgba(0,0,0,0.06); cursor:pointer; padding:0;}
+    .news-ticker{ position:fixed; left:0; right:0; bottom:0; background:linear-gradient(90deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01)); padding:6px 12px; display:flex; align-items:center; gap:12px; z-index:50; }
+    .ticker-inner{overflow:hidden; white-space:nowrap; flex:1;}
+    .ticker-text{display:inline-block; padding-left:100%; animation:scroll 28s linear infinite;}
+    @keyframes scroll { 0% { transform:translateX(0%);} 100% { transform:translateX(-100%);} }
+    .muted{color:#6b7280;} .flex{display:flex; gap:8px; align-items:center;} .mt8{margin-top:8px;} .small{font-size:12px;} .btn{background:var(--primary); color:white;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;} .btn.ghost{background:transparent;color:var(--primary);border:1px solid rgba(0,0,0,0.06);}
+    table.st-table{width:100%; border-collapse:collapse;} table.st-table th, table.st-table td{padding:8px; border-bottom:1px solid rgba(0,0,0,0.06); text-align:left;} .st-small{font-size:13px;padding:6px;} .ok{background:var(--cyan); color:#042; border:0; padding:8px 10px; border-radius:8px; cursor:pointer; margin:0 6px;} .danger{background:#ef4444; color:white; border:0; padding:8px 10px; border-radius:8px; cursor:pointer;}
+    .popup-menu{position:fixed; z-index:500; background:white; border:1px solid rgba(0,0,0,0.08); box-shadow:0 8px 24px rgba(2,6,23,0.08); border-radius:8px; padding:8px; min-width:140px;} .popup-menu button{display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px 10px; cursor:pointer;}
+    .online-dot{width:10px;height:10px;border-radius:50%;background:var(--success);display:inline-block;margin-right:6px;vertical-align:middle;}
+    .member-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;}
+    .about-edit{display:flex;gap:8px;margin-top:8px;}
+    /* ======== MOBILE FULL-FIT FIX ======== */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden; /* Prevent sideways scrolling */
+}
+
+.main, .content, .chat-wrap, .card, .chat-window {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    width: 100%;
+    max-width: 100%;
+    left: -100%;
+  }
+  .sidebar.open {
+    left: 0;
+  }
+  .main {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+  .chat-window {
+    height: calc(100vh - 170px);
+  }
+  .content {
+    padding: 10px;
+  }
+  .btn, .menu button {
+    font-size: 16px;
+    padding: 10px 14px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img class="logo" id="brandIcon" src="icons/icon-192.png" alt="logo">
+      <div><h1 style="margin:0;font-size:18px;">Tapsagoi FC</h1><div class="small muted">Club Dashboard</div></div>
+    </div>
+
+    <div class="user card" style="display:flex; align-items:center; gap:10px;">
+      <img id="avatar" class="thumb" src="icons/icon-192.png" alt="avatar">
+      <div>
+        <div id="displayName">Guest</div>
+        <div id="emailLabel" class="small muted">Not signed in</div>
+      </div>
+    </div>
+
+    <div class="menu card mt8" id="menu">
+      <button class="active" data-tab="members">Members</button>
+      <button data-tab="chat">Chat</button>
+      <button data-tab="standings">Standings</button>
+      <button data-tab="players">Players</button>
+      <button data-tab="fixtures">Fixtures</button>
+      <button data-tab="gallery">Gallery</button>
+      <button data-tab="logs" id="logsBtn" style="display:none">Audit Logs</button>
+      <button data-tab="about">About</button>
+    </div>
+
+    <div class="card mt8">
+      <div class="small">Theme (your device)</div>
+      <div class="flex mt8">
+        <input id="bgColor" class="color-input" type="color" title="Background color">
+        <input id="textColor" class="color-input" type="color" title="Text color">
+        <input id="iconColor" class="color-input" type="color" title="Icon color">
+        <button id="resetTheme" class="btn ghost" style="margin-left:auto">Reset</button>
+      </div>
+    </div>
+
+    <div class="card mt8">
+      <div class="small">Account</div>
+      <div class="flex mt8">
+        <button id="btnOpenAuth" class="btn">Sign In / Sign Up</button>
+        <button id="btnSignOut" class="btn ghost" style="display:none">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="newsPostArea" style="display:none" class="card mt8">
+      <div class="small">Post News (admin)</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input id="newsText" placeholder="Write news..." style="flex:1; padding:8px; border-radius:8px; border:1px solid #e6eefc;">
+        <button id="btnPostNews" class="btn">Post</button>
+      </div>
+    </div>
+
+    <div class="card mt8 small muted">Admin email: kiplagatg701@gmail.com</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <div class="topbar">
+      <div class="flex" style="align-items:center;gap:12px;">
+        <div class="hamburger" id="hamburger" role="button" aria-label="Open menu">☰</div>
+        <div class="title">Tapsagoi FC — Dashboard</div>
+      </div>
+      <div class="flex" style="align-items:center">
+        <div class="small muted">Online: <span id="onlineCount">0</span></div>
+        <button id="topSignInBtn" class="btn ghost" style="margin-left:12px;">Sign In</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="card" style="text-align:center; padding:40px;">
+        <h2>Welcome to Tapsagoi FC Dashboard</h2>
+        <p class="small muted">Use the left menu to navigate. Sign in to manage content.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- News ticker bottom -->
+  <div class="news-ticker" id="newsTicker"><strong class="muted">Club News:</strong><div class="ticker-inner"><div id="tickerText" class="ticker-text">No news yet.</div></div></div>
+
+  <!-- Auth modal -->
+  <div id="authModal" class="card" style="position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.4); z-index:80;">
+    <div style="width:420px; max-width:95%; padding:18px;">
+      <h3>Sign In / Sign Up</h3>
+      <div class="small muted">Use email & password to create account or sign in.</div>
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
+        <input id="authEmail" class="input-inline" placeholder="Email" style="padding:10px;border-radius:8px;border:1px solid #e6eefc;">
+        <input id="authPass" class="input-inline" placeholder="Password" type="password" style="padding:10px;border-radius:8px;border:1px solid #e6eefc;">
+        <div style="display:flex; gap:8px;">
+          <button id="btnSignIn" class="btn">Sign In</button>
+          <button id="btnRegister" class="btn ghost">Register</button>
+          <button id="btnCloseAuth" class="btn ghost" style="margin-left:auto">Close</button>
+        </div>
+        <div id="authMsg" class="small muted"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat template -->
+  <template id="chatTemplate">
+    <div class="card chat-wrap">
+      <div class="chat-window" id="chatWindow"></div>
+      <div class="chat-input">
+        <input id="chatMessage" placeholder="Type a message...">
+        <button id="btnSend" class="btn">Send</button>
+      </div>
+    </div>
+  </template>
+
+  <script type="module">
+    /* ============================================================
+       Firebase imports & initialization
+       ============================================================ */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, setDoc, doc, getDocs, onSnapshot, deleteDoc as deleteFirestoreDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+    import { getDatabase, ref as dbRef, set as dbSet, push as dbPush, onValue as dbOnValue, remove as dbRemove, get as dbGet } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // ---------- Firebase config (tapsagoi-fc) ----------
+    const firebaseConfig = {
+      apiKey: "AIzaSyASG-7uwf7QRyPKQ4kfJcp87vTEG8KXnW0",
+      authDomain: "tapsagoi-fc.firebaseapp.com",
+      databaseURL: "https://tapsagoi-fc-default-rtdb.firebaseio.com",
+      projectId: "tapsagoi-fc",
+      storageBucket: "tapsagoi-fc.firebasestorage.app",
+      messagingSenderId: "654243649455",
+      appId: "1:654243649455:web:598787f748ef7846a8415a",
+      measurementId: "G-1X6ZY1NCZP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app);
+    const storage = getStorage(app);
+    const db = getFirestore(app);
+
+    // UI refs
+    const menu = document.getElementById('menu');
+    const content = document.getElementById('content');
+    const sidebar = document.getElementById('sidebar');
+    const hamburger = document.getElementById('hamburger');
+    const btnOpenAuth = document.getElementById('btnOpenAuth');
+    const btnSignOut = document.getElementById('btnSignOut');
+    const authModal = document.getElementById('authModal');
+    const authEmail = document.getElementById('authEmail');
+    const authPass = document.getElementById('authPass');
+    const btnSignIn = document.getElementById('btnSignIn');
+    const btnRegister = document.getElementById('btnRegister');
+    const btnCloseAuth = document.getElementById('btnCloseAuth');
+    const authMsg = document.getElementById('authMsg');
+    const displayNameEl = document.getElementById('displayName');
+    const emailLabel = document.getElementById('emailLabel');
+    const avatar = document.getElementById('avatar');
+    const onlineCount = document.getElementById('onlineCount');
+    const bgColorInput = document.getElementById('bgColor');
+    const textColorInput = document.getElementById('textColor');
+    const iconColorInput = document.getElementById('iconColor');
+    const resetTheme = document.getElementById('resetTheme');
+    const brandIcon = document.getElementById('brandIcon');
+    const newsPostArea = document.getElementById('newsPostArea');
+    const newsText = document.getElementById('newsText');
+    const btnPostNews = document.getElementById('btnPostNews');
+    const tickerText = document.getElementById('tickerText');
+    const topSignInBtn = document.getElementById('topSignInBtn');
+    const logsBtn = document.getElementById('logsBtn');
+
+    const ADMIN_EMAIL = "kiplagatg701@gmail.com";
+    const THEME_KEY = 'tapsagoi_theme_v3';
+
+    // Responsive sidebar toggle
+    hamburger.addEventListener('click', ()=> sidebar.classList.toggle('open'));
+    document.addEventListener('click', (e)=> { if(window.innerWidth <= 900 && !sidebar.contains(e.target) && !hamburger.contains(e.target)) sidebar.classList.remove('open'); });
+
+    // Theme persistence
+    async function applyTheme(theme, persist=false){
+      if(!theme) return;
+      if(theme.bg) document.documentElement.style.setProperty('--bg', theme.bg);
+      if(theme.text) document.documentElement.style.setProperty('--text', theme.text);
+      if(theme.icon) document.documentElement.style.setProperty('--primary', theme.icon);
+      bgColorInput.value = theme.bg || '#f6f8fb';
+      textColorInput.value = theme.text || '#0f172a';
+      iconColorInput.value = theme.icon || '#007bff';
+      localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+      if(persist && currentUser){
+        try{
+          await setDoc(doc(db,'users',currentUser.uid), { theme }, { merge:true });
+          const a = dbPush(dbRef(rtdb,'audits')).key;
+          await dbSet(dbRef(rtdb,'audits/'+a), { type:'theme_saved', uid:currentUser.uid, email:currentUser.email, time: Date.now(), theme });
+        }catch(e){ console.warn(e); }
+      }
+    }
+    function loadThemeLocal(){ try{ return JSON.parse(localStorage.getItem(THEME_KEY)); }catch{return null;} }
+    async function loadThemeForUser(){ const local = loadThemeLocal(); if(currentUser){ try{ const snap = await getDoc(doc(db,'users',currentUser.uid)); if(snap.exists() && snap.data().theme){ await applyTheme(snap.data().theme,false); return; } }catch(e){console.warn(e);} } if(local) applyTheme(local,false); }
+
+    (async ()=>{ const saved = loadThemeLocal(); if(saved) applyTheme(saved,false); else { const def = { bg:'#f6f8fb', text:'#0f172a', icon:'#007bff' }; applyTheme(def,false); localStorage.setItem(THEME_KEY, JSON.stringify(def)); } })();
+    bgColorInput.addEventListener('change', async ()=> { const t = loadThemeLocal()||{}; t.bg = bgColorInput.value; applyTheme(t,false); if(currentUser) await applyTheme(t,true); });
+    textColorInput.addEventListener('change', async ()=> { const t = loadThemeLocal()||{}; t.text = textColorInput.value; applyTheme(t,false); if(currentUser) await applyTheme(t,true); });
+    iconColorInput.addEventListener('change', async ()=> { const t = loadThemeLocal()||{}; t.icon = iconColorInput.value; applyTheme(t,false); if(currentUser) await applyTheme(t,true); });
+    resetTheme.addEventListener('click', async ()=> { const def = { bg:'#f6f8fb', text:'#0f172a', icon:'#007bff' }; applyTheme(def,true); });
+
+    // Auth UI
+    btnOpenAuth.addEventListener('click', ()=> { authModal.style.display='flex'; });
+    topSignInBtn.addEventListener('click', ()=> { authModal.style.display='flex'; });
+    btnCloseAuth.addEventListener('click', ()=> { authModal.style.display='none'; authMsg.innerText=''; });
+    btnSignOut.addEventListener('click', async ()=> { try{ await signOut(auth); showToast('Signed out'); }catch(e){ showToast('Sign out failed: '+e.message); } });
+
+    btnRegister.addEventListener('click', async ()=> {
+      const email = authEmail.value.trim(); const pw = authPass.value;
+      if(!email || !pw){ authMsg.innerText = 'Enter email and password'; return; }
+      authMsg.innerText = 'Creating...';
+      try{
+        const res = await createUserWithEmailAndPassword(auth, email, pw);
+        // Write basic profile to Firestore for members listing
+        await setDoc(doc(db,'users',res.user.uid), { uid: res.user.uid, email: res.user.email, name: res.user.displayName || res.user.email.split('@')[0], createdAt: Date.now() }, { merge:true });
+        authMsg.innerText = 'Account created'; authModal.style.display = 'none';
+      }catch(e){ authMsg.innerText = 'Register error: '+e.message; }
+    });
+
+    btnSignIn.addEventListener('click', async ()=> {
+      const email = authEmail.value.trim(); const pw = authPass.value;
+      if(!email || !pw){ authMsg.innerText = 'Enter email and password'; return; }
+      authMsg.innerText = 'Signing in...';
+      try{ await signInWithEmailAndPassword(auth, email, pw); authMsg.innerText = 'Signed in'; authModal.style.display = 'none'; }catch(e){ authMsg.innerText = 'Sign in error: '+e.message; }
+    });
+
+    function showToast(msg, ms=2600){ const t = document.createElement('div'); t.className='card'; t.style.position='fixed'; t.style.right='12px'; t.style.bottom='80px'; t.style.zIndex=200; t.innerText = msg; document.body.appendChild(t); setTimeout(()=> { t.style.transition='opacity .3s'; t.style.opacity=0; setTimeout(()=> t.remove(),300); }, ms); }
+
+    // Auth state & presence
+    let currentUser = null;
+    onAuthStateChanged(auth, async (user)=>{
+      currentUser = user;
+      if(user){
+        displayNameEl.innerText = user.displayName || (user.email? user.email.split('@')[0] : 'User');
+        emailLabel.innerText = user.email;
+        avatar.src = user.photoURL || 'icons/icon-192.png';
+        btnOpenAuth.style.display = 'none'; btnSignOut.style.display = 'inline-block'; topSignInBtn.style.display='none';
+        newsPostArea.style.display = isAdmin() ? 'block' : 'none';
+        logsBtn.style.display = isAdmin() ? 'block' : 'none';
+        try{ await dbSet(dbRef(rtdb,'presence/'+user.uid), { uid:user.uid, name: user.displayName || user.email.split('@')[0], email: user.email, photoURL: user.photoURL || null, ts: Date.now() }); }catch(e){ console.warn(e); }
+        window.addEventListener('beforeunload', async ()=> { try{ await dbRemove(dbRef(rtdb, 'typing/'+user.uid)); }catch{} });
+        await loadThemeForUser();
+      } else {
+        displayNameEl.innerText = 'Guest'; emailLabel.innerText = 'Not signed in'; avatar.src='icons/icon-192.png';
+        btnOpenAuth.style.display = 'inline-block'; btnSignOut.style.display = 'none'; topSignInBtn.style.display='inline-block';
+        newsPostArea.style.display = 'none'; logsBtn.style.display = 'none';
+      }
+      listenPresence();
+      const active = menu.querySelector('button.active'); if(active) loadTab(active.getAttribute('data-tab'));
+      loadAbout(); // ensure about is loaded for all
+    });
+
+    function isAdmin(){ return currentUser && currentUser.email === ADMIN_EMAIL; }
+
+    function listenPresence(){ const presRef = dbRef(rtdb,'presence'); dbOnValue(presRef, (snap)=> { const val = snap.val()||{}; onlineCount.innerText = Object.keys(val).length || 0; }); }
+    listenPresence();
+
+    // Navigation
+    menu.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=> { menu.querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); loadTab(b.getAttribute('data-tab')); if(window.innerWidth<=900) sidebar.classList.remove('open'); }));
+    function loadTab(tab){ content.innerHTML=''; if(tab==='members') renderMembers(); else if(tab==='chat') renderChat(); else if(tab==='standings') initStandings(); else if(tab==='players') renderPlayers(); else if(tab==='fixtures') renderFixtures(); else if(tab==='gallery') renderGallery(); else if(tab==='logs') renderLogs(); else renderAbout(); }
+
+    /* ============================================================
+       MEMBERS: show all registered users (Firestore 'users')
+       online members appear at top (presence in Realtime DB)
+       ============================================================ */
+    async function renderMembers(){
+      content.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><h3>Members</h3><div class="small muted">All registered users — online first</div></div></div><div id="membersList" class="mt8"></div>`;
+      const list = document.getElementById('membersList');
+
+      // Listen presence and users and merge
+      const presRef = dbRef(rtdb,'presence');
+      let presence = {};
+      dbOnValue(presRef, (snap)=> { presence = snap.val()||{}; updateMembersView(); });
+
+      // fetch users collection and listen for changes (simple snapshot)
+      onSnapshot(collection(db,'users'), (snap)=>{
+        const users = [];
+        snap.forEach(d=> users.push({...d.data(), id:d.id}));
+        // store in dom dataset for rendering
+        list.dataset.users = JSON.stringify(users);
+        updateMembersView();
+      });
+
+      function updateMembersView(){
+        const users = JSON.parse(list.dataset.users || '[]');
+        // mark online status from presence
+        const merged = users.map(u => ({ ...u, online: !!(presence && presence[u.uid]) ? (presence[u.uid].ts||Date.now()) : 0, pres: presence && presence[u.uid] ? presence[u.uid] : null }));
+        // sort: online first (by ts desc), then offline alphabetical
+        merged.sort((a,b)=> {
+          if( (b.online>0) - (a.online>0) !== 0) return (b.online>0) - (a.online>0);
+          if(a.online && b.online) return b.online - a.online;
+          return (a.name||'').localeCompare(b.name||'');
+        });
+        list.innerHTML = '';
+        merged.forEach(u=>{
+          const div = document.createElement('div');
+          div.className = 'card mt8 member-row';
+          div.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">
+            ${u.online? '<span class="online-dot" title="Online"></span>' : '<span style="width:10px;height:10px;border-radius:50%;background:transparent;display:inline-block;margin-right:6px;"></span>'}
+            <img src="${u.photoURL||'icons/icon-192.png'}" class="thumb">
+            <div>
+              <strong>${escapeHtml(u.name || (u.email?u.email.split('@')[0]:'User'))}</strong>
+              <div class="small muted">${escapeHtml(u.email||'')}</div>
+              ${u.pres? `<div class="small">Active ${new Date(u.pres.ts).toLocaleTimeString()}</div>` : ''}
+            </div>
+          </div>`;
+          list.appendChild(div);
+        });
+      }
+    }
+
+    /* ============================================================
+       CHAT: left/right bubbles, long-press or right-click opens popup with Edit/Delete.
+       Sender can edit/delete their messages. Admin can delete any message.
+       ============================================================ */
+    function renderChat(){
+      content.appendChild(document.getElementById('chatTemplate').content.cloneNode(true));
+      const chatWindow = document.getElementById('chatWindow');
+      const chatMessage = document.getElementById('chatMessage');
+      const btnSend = document.getElementById('btnSend');
+
+      // typing indicator (simple)
+      chatMessage.addEventListener('input', ()=> {
+        if(!currentUser) return;
+        dbSet(dbRef(rtdb,'typing/'+currentUser.uid), { uid: currentUser.uid, name: currentUser.displayName || currentUser.email.split('@')[0], ts: Date.now() }).catch(()=>{});
+        setTimeout(()=> dbRemove(dbRef(rtdb,'typing/'+(currentUser?currentUser.uid:''))).catch(()=>{}), 2500);
+      });
+
+      btnSend.addEventListener('click', async ()=> {
+        const text = chatMessage.value.trim(); if(!text) return;
+        const payload = { text, uid: currentUser?currentUser.uid:'guest', author: currentUser?currentUser.displayName || currentUser.email.split('@')[0] : 'Guest', ts: Date.now(), deleted:false, edited:false };
+        const c = dbPush(dbRef(rtdb,'chat'));
+        await dbSet(dbRef(rtdb,'chat/'+c.key), payload);
+        const a = dbPush(dbRef(rtdb,'audits')).key; await dbSet(dbRef(rtdb,'audits/'+a), { type:'chat_post', uid: currentUser?currentUser.uid:null, email: currentUser?currentUser.email:null, msgId:c.key, text, time:Date.now() });
+        chatMessage.value = '';
+      });
+
+      const chatRef = dbRef(rtdb,'chat');
+      dbOnValue(chatRef, (snap)=> {
+        const val = snap.val()||{}; chatWindow.innerHTML='';
+        const arr = Object.keys(val).map(k=>({ id:k, ...val[k] })).sort((a,b)=> (a.ts||0)-(b.ts||0));
+        arr.forEach(m=>{
+          const row = document.createElement('div');
+          const isMe = currentUser && m.uid === currentUser.uid;
+          row.className = 'msg-row ' + (isMe ? 'me' : 'you');
+          const bubble = document.createElement('div'); bubble.className='message';
+          bubble.dataset.msgid = m.id;
+          if(m.deleted){
+            bubble.innerHTML = `<div style="font-weight:600">${escapeHtml(m.author)}</div><div style="margin-top:6px;color:#9ca3af;font-style:italic;">Message deleted</div><div class="msg-meta">${m.deletedAt? new Date(m.deletedAt).toLocaleTimeString():''}</div>`;
+          } else {
+            bubble.innerHTML = `<div style="font-weight:600">${escapeHtml(m.author)}${m.edited? ' <span style="font-size:11px;color:#6b7280">(edited)</span>':''}</div><div style="margin-top:6px;">${escapeHtml(m.text)}</div><div class="msg-meta">${new Date(m.ts).toLocaleTimeString()}</div>`;
+          }
+          row.appendChild(bubble); chatWindow.appendChild(row);
+
+          // long-press / contextmenu behavior
+          let pressTimer;
+          bubble.addEventListener('mousedown', (e)=> { pressTimer = setTimeout(()=> showMessagePopup(e, bubble, m), 650); });
+          ['mouseup','mouseleave','mouseout','touchend','touchcancel'].forEach(ev=> bubble.addEventListener(ev, ()=> clearTimeout(pressTimer)));
+          bubble.addEventListener('contextmenu', (e)=> { e.preventDefault(); showMessagePopup(e, bubble, m); });
+        });
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      });
+
+      // typing indicator (optional)
+      const typingRef = dbRef(rtdb,'typing');
+      dbOnValue(typingRef, (snap)=> { const val = snap.val()||{}; const names = Object.values(val).map(x=>x.name).filter(Boolean); if(names.length) showTyping(names.slice(0,3).join(', ') + ' typing...'); });
+      function showTyping(msg){ const existing = document.getElementById('typingToast'); if(existing) existing.remove(); const t = document.createElement('div'); t.id='typingToast'; t.className='card'; t.style.position='absolute'; t.style.left='50%'; t.style.transform='translateX(-50%)'; t.style.bottom='90px'; t.style.zIndex=120; t.innerText=msg; document.body.appendChild(t); setTimeout(()=> t.remove(),1500); }
+    }
+
+    // message popup (Edit / Delete)
+    function showMessagePopup(e, bubble, msg){
+      document.querySelectorAll('.popup-menu').forEach(n=>n.remove());
+      const menu = document.createElement('div'); menu.className='popup-menu';
+      // position near event or bubble
+      let left = (e.clientX || bubble.getBoundingClientRect().left);
+      let top = (e.clientY || bubble.getBoundingClientRect().bottom) + 8;
+      menu.style.left = Math.max(8, left) + 'px';
+      menu.style.top = top + 'px';
+
+      const canEdit = currentUser && msg.uid === currentUser.uid;
+      const canDelete = isAdmin() || (currentUser && msg.uid === currentUser.uid);
+      // Add Edit if allowed
+      if(canEdit){
+        const editBtn = document.createElement('button'); editBtn.innerText = 'Edit message';
+        editBtn.addEventListener('click', async ()=>{
+          const newText = prompt('Edit message', msg.text); if(newText===null) return;
+          try{
+            // keep audit trail by pushing to history node
+            const h = dbPush(dbRef(rtdb,'chat/'+msg.id+'/history')).key;
+            await dbSet(dbRef(rtdb,'chat/'+msg.id+'/history/'+h), { text: msg.text, ts: msg.ts, editedBy: currentUser.uid, editedAt: Date.now() });
+            await dbSet(dbRef(rtdb,'chat/'+msg.id), { ...msg, text: newText, edited: true, editedAt: Date.now() });
+            const a = dbPush(dbRef(rtdb,'audits')).key; await dbSet(dbRef(rtdb,'audits/'+a), { type:'chat_edit', uid: currentUser.uid, email: currentUser.email, msgId: msg.id, newText, time:Date.now() });
+            showToast('Message edited');
+          }catch(err){ showToast('Edit failed: '+err.message); }
+          menu.remove();
+        });
+        menu.appendChild(editBtn);
+      }
+      if(canDelete){
+        const delBtn = document.createElement('button'); delBtn.innerText = 'Delete message';
+        delBtn.addEventListener('click', async ()=>{
+          if(!confirm('Delete this message? This will mark it deleted for everyone.')) return;
+          try{
+            await dbSet(dbRef(rtdb,'chat/'+msg.id), { ...msg, deleted: true, deletedAt: Date.now(), deletedBy: currentUser?currentUser.uid:null });
+            const a = dbPush(dbRef(rtdb,'audits')).key; await dbSet(dbRef(rtdb,'audits/'+a), { type:'chat_delete', uid: currentUser?currentUser.uid:null, email: currentUser?currentUser.email:null, msgId: msg.id, time:Date.now() });
+            showToast('Message deleted');
+          }catch(err){ showToast('Delete failed: '+err.message); }
+          menu.remove();
+        });
+        menu.appendChild(delBtn);
+      }
+      if(!canEdit && !canDelete){
+        const info = document.createElement('div'); info.className='small muted'; info.innerText = 'No actions available';
+        menu.appendChild(info);
+      }
+      document.body.appendChild(menu);
+      // remove on outside click
+      setTimeout(()=> { document.addEventListener('click', function _c(ev){ if(!menu.contains(ev.target)){ menu.remove(); document.removeEventListener('click', _c); } }); }, 50);
+    }
+
+    /* ============================================================
+       STANDINGS: Firestore-backed, admin-only delete button per row.
+       Deletion triggers snapshot re-render automatically.
+       ============================================================ */
+    async function initStandings(){
+      content.innerHTML = `
+      <div class="card">
+        <h2 style="text-align:center;margin-bottom:10px;color:var(--cyan);">League Standings</h2>
+        <div style="overflow:auto">
+          <table class="st-table" id="standingsTable">
+            <thead>
+              <tr id="stHead"><th>#</th><th>Team</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;text-align:center;">
+          <button id="addRowBtn" class="ok">+ Add Row</button>
+          <button id="saveStandingsBtn" class="ok">💾 Save All</button>
+          <button id="exportCsvBtn" class="ok">Export CSV</button>
+          <button id="printBtn" class="ok">Print / Save PDF</button>
+        </div>
+      </div>`;
+      const tbody = content.querySelector("tbody");
+
+      // realtime Firestore snapshot
+      onSnapshot(collection(db,'standings'), async (snap)=>{
+        const rows = []; snap.forEach(d=> rows.push({...d.data(), id:d.id}));
+        rows.forEach(r=>{ r.W=Number(r.W||0); r.D=Number(r.D||0); r.L=Number(r.L||0); r.GF=Number(r.GF||0); r.GA=Number(r.GA||0); r.MP=r.W+r.D+r.L; r.PTS=Number(r.PTS||(r.W*3+r.D)); r.GD=r.GF-r.GA; });
+        rows.sort((a,b)=> b.PTS - a.PTS || b.GD - a.GD || b.GF - a.GF || (a.team||'').localeCompare(b.team||''));
+        tbody.innerHTML='';
+        rows.forEach((r,i)=>{
+          const tr=document.createElement('tr'); tr.dataset.id=r.id;
+          tr.innerHTML = `
+            <td style="font-weight:700;color:var(--cyan)">${i+1}</td>
+            <td contenteditable="true" data-field="team">${escapeHtml(r.team||'')}</td>
+            <td class="st-small">${r.MP||0}</td>
+            <td contenteditable="true" data-field="W">${r.W||0}</td>
+            <td contenteditable="true" data-field="D">${r.D||0}</td>
+            <td contenteditable="true" data-field="L">${r.L||0}</td>
+            <td contenteditable="true" data-field="GF">${r.GF||0}</td>
+            <td contenteditable="true" data-field="GA">${r.GA||0}</td>
+            <td class="st-small">${r.GD||0}</td>
+            <td class="st-small">${r.PTS||0}</td>
+            <td style="text-align:center">${isAdmin() ? `<button class="row-delete-btn" data-id="${r.id}">🗑️</button>` : ''}</td>
+          `;
+          // inline edit handlers
+          tr.querySelectorAll('[contenteditable="true"]').forEach(cell=> cell.addEventListener('blur', async ()=>{
+            const team = tr.querySelector('[data-field="team"]').innerText.trim();
+            const W = parseInt(tr.querySelector('[data-field="W"]').innerText)||0;
+            const D = parseInt(tr.querySelector('[data-field="D"]').innerText)||0;
+            const L = parseInt(tr.querySelector('[data-field="L"]').innerText)||0;
+            const GF = parseInt(tr.querySelector('[data-field="GF"]').innerText)||0;
+            const GA = parseInt(tr.querySelector('[data-field="GA"]').innerText)||0;
+            const MP = W+D+L; const GD = GF-GA; const PTS = W*3 + D;
+            tr.children[2].innerText = MP; tr.children[8].innerText = GD; tr.children[9].innerText = PTS;
+            try{ await setDoc(doc(db,'standings',tr.dataset.id), { team, MP, W, D, L, GF, GA, GD, PTS }, { merge:true }); }catch(e){ console.warn(e); }
+          }));
+          tbody.appendChild(tr);
+        });
+        // attach delete handlers after render (so they exist)
+        tbody.querySelectorAll('.row-delete-btn').forEach(btn=> btn.onclick = async ()=>{
+          if(!confirm('Delete this team permanently?')) return;
+          try{ await deleteFirestoreDoc(doc(db,'standings',btn.dataset.id)); showToast('Team deleted'); }catch(e){ console.warn(e); showToast('Delete failed'); }
+        });
+      });
+
+      // add row
+      content.querySelector('#addRowBtn').onclick = async ()=>{ try{ await addDoc(collection(db,'standings'), { team:'New Team', W:0, D:0, L:0, GF:0, GA:0, GD:0, PTS:0, MP:0 }); }catch(e){console.warn(e);} };
+      // save all (iterate DOM rows)
+      content.querySelector('#saveStandingsBtn').onclick = async ()=>{
+        const rows = tbody.querySelectorAll('tr');
+        for(const tr of rows){
+          const team = (tr.querySelector('[data-field="team"]').innerText||'').trim();
+          const W=parseInt(tr.querySelector('[data-field="W"]').innerText)||0;
+          const D=parseInt(tr.querySelector('[data-field="D"]').innerText)||0;
+          const L=parseInt(tr.querySelector('[data-field="L"]').innerText)||0;
+          const GF=parseInt(tr.querySelector('[data-field="GF"]').innerText)||0;
+          const GA=parseInt(tr.querySelector('[data-field="GA"]').innerText)||0;
+          const MP=W+D+L; const GD=GF-GA; const points = W*3 + D;
+          if(tr.dataset.id) await setDoc(doc(db,'standings',tr.dataset.id), { team, MP, W, D, L, GF, GA, GD, PTS: points }, { merge:true });
+        }
+        alert('Saved');
+      };
+      content.querySelector('#exportCsvBtn').onclick = async ()=>{ const snap = await getDocs(collection(db,'standings')); const rows = []; snap.forEach(d=> rows.push(d.data())); if(rows.length===0) return alert('No standings to export'); const headers=['Team','MP','W','D','L','GF','GA','GD','PTS']; const csv = [headers.join(',')].concat(rows.map(r=> [r.team||'', r.MP||0, r.W||0, r.D||0, r.L||0, r.GF||0, r.GA||0, (r.GF||0)-(r.GA||0), r.PTS||0].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))).join('\n'); const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='standings.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); };
+      content.querySelector('#printBtn').onclick = ()=> window.print();
+    }
+
+    /* ============================================================
+       Players, Fixtures, Gallery: same as v2 with small tweaks
+       ============================================================ */
+    function renderPlayers(){ const wrap = document.createElement('div'); wrap.innerHTML = `<div class="card" style="display:flex; justify-content:space-between; align-items:center;"><h3>Players</h3><div><button id="addPlayer" class="btn">Add Player</button></div></div><div id="playersArea" class="mt8"></div>`; content.appendChild(wrap); document.getElementById('addPlayer').addEventListener('click', async ()=> { const p = dbPush(dbRef(rtdb,'players')); await dbSet(p, { name:'New Player', position:'Unknown', number:'0', createdAt:Date.now() }); }); const pRef = dbRef(rtdb,'players'); dbOnValue(pRef, (snap)=> { const val = snap.val()||{}; const area = document.getElementById('playersArea'); area.innerHTML=''; Object.keys(val).forEach(k=>{ const pl = val[k]; const c = document.createElement('div'); c.className='card mt8'; c.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><div><strong>${escapeHtml(pl.name)}</strong><div class="small muted">${escapeHtml(pl.position)} — #${escapeHtml(pl.number)}</div></div><div>${isAdmin() ? `<button class="btn ghost" data-id="${k}" data-action="delete">Delete</button>` : ''} <button class="btn" data-id="${k}" data-action="edit">Edit</button></div></div>`; area.appendChild(c); Array.from(c.querySelectorAll('button')).forEach(btn=> btn.addEventListener('click', async ()=>{ const id = btn.getAttribute('data-id'); const a = btn.getAttribute('data-action'); if(a==='delete'){ if(!isAdmin()){ showToast('Only admin can delete players'); return; } if(confirm('Delete player?')) await dbRemove(dbRef(rtdb,'players/'+id)); } if(a==='edit'){ const newName = prompt('Name', pl.name) || pl.name; const newPos = prompt('Position', pl.position) || pl.position; const newNum = prompt('Number', pl.number) || pl.number; await dbSet(dbRef(rtdb,'players/'+id), {...pl, name:newName, position:newPos, number:newNum}); } })); }); }); }
+
+    function renderFixtures(){ const wrap = document.createElement('div'); wrap.innerHTML = `<div class="card" style="display:flex; justify-content:space-between; align-items:center;"><h3>Fixtures</h3><div><button id="addFixture" class="btn">Add Fixture</button></div></div><div id="fixturesArea" class="mt8"></div>`; content.appendChild(wrap); document.getElementById('addFixture').addEventListener('click', async ()=> { const f = dbPush(dbRef(rtdb,'fixtures')); await dbSet(f, { home:'Team A', away:'Team B', date: new Date().toISOString(), createdAt:Date.now() }); }); const fRef = dbRef(rtdb,'fixtures'); dbOnValue(fRef, (snap)=> { const val = snap.val()||{}; const area = document.getElementById('fixturesArea'); area.innerHTML=''; Object.keys(val).forEach(k=>{ const f = val[k]; const c = document.createElement('div'); c.className='card mt8'; c.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><div><strong>${escapeHtml(f.home)} vs ${escapeHtml(f.away)}</strong><div class="small muted">${new Date(f.date).toLocaleString()}</div></div><div><button class="btn ghost" data-id="${k}" data-action="delete">Delete</button><button class="btn" data-id="${k}" data-action="edit">Edit</button></div></div>`; area.appendChild(c); Array.from(c.querySelectorAll('button')).forEach(btn=> btn.addEventListener('click', async ()=>{ const id = btn.getAttribute('data-id'); const a = btn.getAttribute('data-action'); if(a==='delete'){ if(confirm('Delete fixture?')) await dbRemove(dbRef(rtdb,'fixtures/'+id)); } if(a==='edit'){ const newHome = prompt('Home', f.home) || f.home; const newAway = prompt('Away', f.away) || f.away; await dbSet(dbRef(rtdb,'fixtures/'+id), {...f, home:newHome, away:newAway}); } })); }); }); }
+
+    function renderGallery(){ const wrap = document.createElement('div'); wrap.innerHTML = `<div class="card" style="display:flex; justify-content:space-between; align-items:center;"><h3>Gallery</h3><div><input id="galleryFile" type="file" multiple accept="image/*,video/*"><button id="uploadGallery" class="btn">Upload</button></div></div><div id="galleryArea" class="mt8" style="display:grid; grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap:10px;"></div>`; content.appendChild(wrap); document.getElementById('uploadGallery').addEventListener('click', async ()=>{ const inp = document.getElementById('galleryFile'); if(!inp.files.length){ showToast('Select files'); return; } for(const f of inp.files){ const id = dbPush(dbRef(rtdb,'gallery')).key; const path = `gallery/${id}/${f.name}`; const sref = storageRef(storage,path); await uploadBytes(sref,f); const url = await getDownloadURL(sref); await dbSet(dbRef(rtdb,'gallery/'+id), { url, name: f.name, path, ts: Date.now() }); showToast('Uploaded '+f.name, 1200); } inp.value=''; }); const gRef = dbRef(rtdb,'gallery'); dbOnValue(gRef, (snap)=> { const val = snap.val()||{}; const area = document.getElementById('galleryArea'); area.innerHTML=''; Object.keys(val).reverse().forEach(k=>{ const it = val[k]; const card = document.createElement('div'); card.className='card'; card.innerHTML = `<div style="height:120px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><img src="${it.url}" style="max-width:100%; max-height:100%;"></div><div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;"><div class="small">${escapeHtml(it.name)}</div><div>${isAdmin()?`<button class="btn ghost" data-id="${k}" data-action="delete">Delete</button>`:''} <a class="btn" href="${it.url}" target="_blank">Open</a></div></div>`; area.appendChild(card); Array.from(card.querySelectorAll('button')).forEach(btn=> btn.addEventListener('click', async ()=> { const id = btn.getAttribute('data-id'); if(confirm('Delete file?')){ const s = await dbGet(dbRef(rtdb,'gallery/'+id)); const v = s.val(); if(v && v.path){ try{ await deleteObject(storageRef(storage, v.path)); }catch(e){} } await dbRemove(dbRef(rtdb,'gallery/'+id)); showToast('Deleted'); } })); }); }); }
+
+    /* ============================================================
+       Audit Logs
+       ============================================================ */
+   // ==========================================================
+// 📜 AUDIT LOGS (Admin - Deleteable)
+// ==========================================================
+function renderLogs() {
+  if (!isAdmin()) {
+    content.innerHTML = `
+      <div class="card">
+        <h3>Audit Logs</h3>
+        <div class="small muted">Admin only</div>
+      </div>`;
+    return;
+  }
+
+  // Layout
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="card">
+      <h3>Audit Logs</h3>
+      <div class="small muted">Recent system activities</div>
+    </div>
+    <div id="auditArea" class="mt8 card">
+      <div id="auditList" class="audit-list">Loading...</div>
+    </div>`;
+  content.appendChild(wrap);
+
+  const aRef = dbRef(rtdb, "audits");
+
+  dbOnValue(aRef, (snap) => {
+    const val = snap.val() || {};
+    const arr = Object.keys(val)
+      .map((k) => ({ id: k, ...val[k] }))
+      .sort((a, b) => (b.time || 0) - (a.time || 0));
+
+    const list = document.getElementById("auditList");
+    list.innerHTML = "";
+
+    if (!arr.length) {
+      list.innerHTML = `<div class="small muted">No logs found.</div>`;
+      return;
+    }
+
+    arr.forEach((it) => {
+      const card = document.createElement("div");
+      card.className = "card mt8";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div style="flex:1">
+            <strong>${escapeHtml(it.type)}</strong>
+            <div class="small muted">
+              ${escapeHtml(it.email || it.uid || "")} — 
+              ${new Date(it.time || 0).toLocaleString()}
+            </div>
+            <div class="small">${escapeHtml(JSON.stringify(it).slice(0, 180))}</div>
+          </div>
+          <button class="btn ghost small" data-id="${it.id}">🗑️ Delete</button>
+        </div>`;
+      list.appendChild(card);
+
+      // Delete button for admin
+      const btn = card.querySelector("button");
+      btn.onclick = async () => {
+        if (confirm("Delete this log entry?")) {
+          await dbRemove(dbRef(rtdb, "audits/" + it.id));
+          showToast("Log deleted");
+        }
+      };
+    });
+  });
+}
+
+
+    /* ============================================================
+       ABOUT: editable by admin (stored in Realtime DB 'about')
+       ============================================================ */
+    async function renderAbout(){
+      content.innerHTML = `<div class="card"><h3>About</h3><div id="aboutText" class="small muted">Loading...</div><div id="aboutArea" class="about-edit"></div></div>`;
+      // show current about text
+      const aboutRef = dbRef(rtdb,'about');
+      dbOnValue(aboutRef, (snap)=> {
+        const val = snap.val() || { text: '' };
+        const aboutText = document.getElementById('aboutText');
+        aboutText.innerHTML = `<div style="white-space:pre-wrap;">${escapeHtml(val.text || '')}</div>`;
+        const aboutArea = document.getElementById('aboutArea');
+        aboutArea.innerHTML = '';
+        if(isAdmin()){
+          const ta = document.createElement('textarea'); ta.style.width='100%'; ta.style.minHeight='80px'; ta.value = val.text||'';
+          const saveBtn = document.createElement('button'); saveBtn.className='btn'; saveBtn.innerText='Save About';
+          saveBtn.onclick = async ()=>{ await dbSet(dbRef(rtdb,'about'), { text: ta.value, updatedBy: currentUser.email, updatedAt: Date.now() }); showToast('About updated'); };
+          aboutArea.appendChild(ta); aboutArea.appendChild(saveBtn);
+        }
+      });
+    }
+
+    // load about (for other parts)
+    function loadAbout(){
+      // ensure about visible if content not about
+      const aboutRef = dbRef(rtdb,'about');
+      dbOnValue(aboutRef, (snap)=> {
+        const val = snap.val() || { text: '' };
+        // nothing else needed here; renderAbout subscribes when opened
+      });
+    }
+// ==========================================================
+// 📰 NEWS FEED (Bottom ticker + Admin Delete)
+// ==========================================================
+btnPostNews.onclick = async () => {
+  if (!currentUser || !isAdmin()) return showToast("Admin only");
+  const text = newsText.value.trim();
+  if (!text) return showToast("Enter text");
+  const n = dbPush(dbRef(rtdb, "news"));
+  await dbSet(dbRef(rtdb, "news/" + n.key), {
+    text,
+    ts: Date.now(),
+    uid: currentUser.uid,
+    author: currentUser.email,
+  });
+  newsText.value = "";
+  showToast("Posted");
+};
+
+// Display news in ticker and list (for admin delete)
+const newsRef = dbRef(rtdb, "news");
+dbOnValue(newsRef, (snap) => {
+  const val = snap.val() || {};
+  const arr = Object.keys(val)
+    .map((k) => ({ id: k, ...val[k] }))
+    .sort((a, b) => b.ts - a.ts);
+
+  // Update ticker text (bottom of dashboard)
+  tickerText.innerHTML = arr.map((n) => escapeHtml(n.text)).join(" • ");
+
+  // If admin, show deletable list under ticker
+  if (isAdmin()) {
+    let listContainer = document.getElementById("newsAdminList");
+    if (!listContainer) {
+      listContainer = document.createElement("div");
+      listContainer.id = "newsAdminList";
+      listContainer.className = "card mt8";
+      listContainer.innerHTML = `<h3>Manage News</h3><div id="newsItems"></div>`;
+      content.appendChild(listContainer);
+    }
+
+    const list = listContainer.querySelector("#newsItems");
+    list.innerHTML = "";
+
+    arr.forEach((n) => {
+      const div = document.createElement("div");
+      div.className = "card mt8";
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="flex:1;">
+            <strong>${escapeHtml(n.text)}</strong>
+            <div class="small muted">${new Date(n.ts).toLocaleString()}</div>
+          </div>
+          <button class="btn ghost small" data-id="${n.id}">🗑️ Delete</button>
+        </div>`;
+      list.appendChild(div);
+
+      // Delete button
+      div.querySelector("button").onclick = async () => {
+        if (confirm("Delete this news post?")) {
+          await dbRemove(dbRef(rtdb, "news/" + n.id));
+          showToast("News deleted");
+        }
+      };
+    });
+  }
+});
+
+    // Escape HTML helper
+    function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+    // Initial load
+    loadTab('members');
+
+  </script>
+</body>
+</html>
